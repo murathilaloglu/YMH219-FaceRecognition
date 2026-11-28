@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using OpenCvSharp;
@@ -18,10 +18,14 @@ namespace YMH219_FaceRecognition.Services
         private readonly string _cascadePath;
 
         public bool IsModelLoaded => _cascade != null && !_cascade.Empty();
+        public IReadOnlyList<string> KnownClasses => _recognizer.KnownClasses;
 
-        public FaceDetectionService(string? customCascadePath = null)
+        public string AddTrainingSample(Mat faceCrop, string personName) => _recognizer.AddSample(faceCrop, personName);
+        public string SaveDetectedFaces(IReadOnlyList<DetectedFace> faces) => _recognizer.SaveDetectedFaces(faces);
+
+        public FaceDetectionService(string? customCascadePath = null, FaceRecognitionService? recognizer = null)
         {
-            _recognizer = new FaceRecognitionService();
+            _recognizer = recognizer ?? new FaceRecognitionService();
 
             string baseDir = AppDomain.CurrentDomain.BaseDirectory;
             _cascadePath = customCascadePath ?? Path.Combine(baseDir, "Assets", "haarcascade_frontalface_default.xml");
@@ -71,7 +75,7 @@ namespace YMH219_FaceRecognition.Services
                 scaleFactor: 1.1,
                 minNeighbors: 4,
                 flags: HaarDetectionTypes.ScaleImage,
-                minSize: new Size(40, 40));
+                minSize: new OpenCvSharp.Size(40, 40));
 
             foreach (var rect in faces)
             {
@@ -99,7 +103,7 @@ namespace YMH219_FaceRecognition.Services
             // 2. Etiket Başlık Arka Planı (Koyu Zemin)
             string text = $"{label} ({confidence:P0})";
             int baseLine = 0;
-            Size textSize = Cv2.GetTextSize(text, HersheyFonts.HersheySimplex, 0.55, 1, out baseLine);
+            OpenCvSharp.Size textSize = Cv2.GetTextSize(text, HersheyFonts.HersheySimplex, 0.55, 1, out baseLine);
 
             int tagY = Math.Max(0, rect.Y - textSize.Height - 10);
             Rect tagRect = new Rect(rect.X, tagY, Math.Max(rect.Width, textSize.Width + 10), textSize.Height + 10);
@@ -108,12 +112,14 @@ namespace YMH219_FaceRecognition.Services
             Cv2.Rectangle(frame, tagRect, boxColor, thickness: 1);
 
             // 3. Etiket Metni (Beyaz)
-            Cv2.PutText(frame, text, new Point(rect.X + 5, tagY + textSize.Height + 4), HersheyFonts.HersheySimplex, 0.55, new Scalar(255, 255, 255), 1, LineTypes.AntiAlias);
+            Cv2.PutText(frame, text, new OpenCvSharp.Point(rect.X + 5, tagY + textSize.Height + 4), HersheyFonts.HersheySimplex, 0.55, new Scalar(255, 255, 255), 1, LineTypes.AntiAlias);
         }
 
         public void Dispose()
         {
             _cascade?.Dispose();
+            // The recognizer is owned and disposed by this service instance.
+            _recognizer.Dispose();
         }
     }
 }

@@ -24,7 +24,7 @@ namespace YMH219_FaceRecognition.Services
                 if (face.FaceCrop != null)
                 {
                     string safeLabel = string.Join("_", face.Label.Split(Path.GetInvalidFileNameChars())).Replace(" ", "_");
-                    string fileName = $"Face_{DateTime.Now:yyyyMMdd_HHmmss}_{safeLabel}_{face.Confidence:P0}.png";
+                    string fileName = $"Face_{DateTime.Now:yyyyMMdd_HHmmss_fff}_{savedCount + 1}_{safeLabel}_{face.Confidence:P0}.png";
                     string filePath = Path.Combine(folder, fileName);
 
                     face.FaceCrop.Save(filePath, ImageFormat.Png);
@@ -32,7 +32,7 @@ namespace YMH219_FaceRecognition.Services
                 }
             }
 
-            return folder;
+            return $"{folder} ({savedCount} yüz kaydedildi)";
         }
     }
 }
